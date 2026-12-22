@@ -1,0 +1,64 @@
+# Local secrets & environment files (NEVER commit API keys or signing certs)
+.env
+.env.local
+.env.*.local
+Local.xcconfig
+*.xcconfig.local
+Secrets.swift
+*.p12
+*.mobileprovision
+*.cer
+*.pem
+*.key
+
+# Local databases, audio caches, probe outputs & private reference folders
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+probe_output/
+我的东西/
+UI refer/
+UI Refer/
+
+# Python caches
+__pycache__/
+*.pyc
+*.pyo
+
+# macOS & Editor
+.DS_Store
+.AppleDouble
+.LSOverride
+*.swp
+*~
+.vscode/
+.idea/
+
+# Xcode & Swift
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+*.xcworkspace/xcuserdata/
+DerivedData/
+build/
+.build/
+.swiftpm/
+*.ipa
+*.dSYM.zip
+*.dSYM
+*.xcuserstate
+*.moved-aside
+*.pbxuser
+!default.pbxuser
+*.mode1v3
+!default.mode1v3
+*.mode2v3
+!default.mode2v3
+*.perspectivev3
+!default.perspectivev3
+*.hmap
+*.xccheckout
+*.xcscmblueprint
+timeline.xctimeline
+playground.xcworkspace

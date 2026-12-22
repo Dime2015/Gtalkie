@@ -1,0 +1,609 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		088D237742EB765561CFB9C8 /* AudioChunker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B54847562E5E0A828F37313 /* AudioChunker.swift */; };
+		0A2F02E75EED4439C3ABF14B /* AnthropicSans-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 42C8D5C96BEAF7F81AD8C095 /* AnthropicSans-Variable.ttf */; };
+		0ABBC50D7C31157926372BB6 /* DomainModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 678D7823798F0137F61F32DB /* DomainModels.swift */; };
+		0CC4E282B0659A2EA83725BB /* DocumentIngestionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 074EC887F8DB9EC216D9560D /* DocumentIngestionService.swift */; };
+		0EF88DA49247632EB673966A /* OpenRouterClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F905CE7FF4D1BBC8682F71E /* OpenRouterClient.swift */; };
+		14833F3D0C733551C6245309 /* PodcastPlaybackEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48EDAE43D9B2B90E5A92DAD8 /* PodcastPlaybackEngine.swift */; };
+		2BD739EB1EAEBAD0BF14EC8B /* Accelerate.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5B76C8C7B31A50FEBD39EE6F /* Accelerate.framework */; };
+		35C24C28FE65F9F24845EA39 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADF4AFB043F4BD67E34C2FF2 /* SettingsView.swift */; };
+		426A1A368EBDA97862C927D6 /* GtalkieChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC878A8DE1D5DB0732459519 /* GtalkieChrome.swift */; };
+		4B060B1D132C99A101153551 /* WordAlignmentService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2862010C16CAB97A478DA8F8 /* WordAlignmentService.swift */; };
+		56ADE6268FA60440062EBB21 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 3C582E21FF1C737BAE156C1C /* libsqlite3.tbd */; };
+		57DB66746CC4DD7E50AFD5D1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A0CAE6288ED4AD929B60B03F /* Assets.xcassets */; };
+		58CBEC597F9E3EB6E6169331 /* MediaPlayer.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BB2FA33B90A33DCF707727B7 /* MediaPlayer.framework */; };
+		653E3014FF3966532FDFC782 /* MemoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34E164E1BA86D266AAB8AECC /* MemoryView.swift */; };
+		69ACCA90ADB9B19C51F82328 /* SQLiteDB.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4574CECDC0F88394F862F49 /* SQLiteDB.swift */; };
+		6A93F1E3484160C1D4A7DF9B /* AudioDiskCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E5C12EC4A6569FA454EC566 /* AudioDiskCache.swift */; };
+		6B5BC4B0B163179725BC2C39 /* SystemPromptBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 903132D15BA2C57AA267E948 /* SystemPromptBuilder.swift */; };
+		6F0F1596D3BE2637E97A6AE1 /* SpeechRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B265744823642A1C3360724 /* SpeechRecorder.swift */; };
+		76C8B84A8F0A55C4F2B43F07 /* MemoryBootstrapSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6C4551A9ED5FDCF78D43CDB /* MemoryBootstrapSheet.swift */; };
+		7E995D5D2B350A6383EC66DB /* GeminiClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1B4258A08E1578DD36AA1A8 /* GeminiClient.swift */; };
+		7F0D7A8B93175BB79869021F /* TalkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EF29367A7549F866DF7151B /* TalkView.swift */; };
+		8B052A25595B0721EB982FA7 /* GtalkieSyncedParagraphView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AC2269DE84589ED57EF86BC /* GtalkieSyncedParagraphView.swift */; };
+		95E853C5718F41BEA635B968 /* GeminiModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C36C6C56A90B32DE6844B18D /* GeminiModels.swift */; };
+		9A3A1ACB8700E5BE30564E80 /* AppStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C11A071432043D9B1D06809 /* AppStore.swift */; };
+		A1E524FC89DE453A84DF4D92 /* GtalkieApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2FA3092810865049ED05FA7 /* GtalkieApp.swift */; };
+		A60E3196B6EE2EE80849EA36 /* PodcastPlayerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93835822D9BCC4D075D418BD /* PodcastPlayerSheet.swift */; };
+		A81DB263982C85FB439E5D39 /* PricingAndQuota.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB3C8A1C0CDC632B25D39FE2 /* PricingAndQuota.swift */; };
+		BEB8834F7C2D4F53B263CBE2 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 474E3C1B424103D0C2CE5A47 /* KeychainStore.swift */; };
+		BF834F23D1BF49D37008241E /* PDFKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7647CBD4DF79E3146DDBBE4C /* PDFKit.framework */; };
+		C77544FDC8F9F9F10BE1715F /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 786615D6A525ED0AA57B0F1A /* Security.framework */; };
+		DCDC0B42A84D5C2F6A524479 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 787C6E21932C91F3D58B7487 /* AVFoundation.framework */; };
+		E762AA6AFC0123D2296D524D /* Speech.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 99886E67A3698099074C67E3 /* Speech.framework */; };
+		E7B7E6609D8DD0AA2B8A7615 /* SidebarDrawerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58B1BCC3353300F216905606 /* SidebarDrawerView.swift */; };
+		EDE438B4925CEA914E387061 /* GtalkieTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 187FB93E91AAAA880F4C22DF /* GtalkieTheme.swift */; };
+		EF03C8F2BAB8938E3FA91641 /* AnthropicSerif-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 79EB2EF65C0D506FB5301D46 /* AnthropicSerif-Variable.ttf */; };
+		F6F96D0696A0780A54A434E3 /* NotoSerifSC.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 911A989C98504E86CC731F36 /* NotoSerifSC.ttf */; };
+		F97F0D9129446CD40D6B5ABD /* MemoryCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6FFC38AB9AEED9B06F9D48C /* MemoryCoordinator.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		074EC887F8DB9EC216D9560D /* DocumentIngestionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentIngestionService.swift; sourceTree = "<group>"; };
+		187FB93E91AAAA880F4C22DF /* GtalkieTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GtalkieTheme.swift; sourceTree = "<group>"; };
+		1F788EFDD32B423F2BAE31ED /* Gtalkie.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Gtalkie.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		2862010C16CAB97A478DA8F8 /* WordAlignmentService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordAlignmentService.swift; sourceTree = "<group>"; };
+		2C11A071432043D9B1D06809 /* AppStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStore.swift; sourceTree = "<group>"; };
+		34E164E1BA86D266AAB8AECC /* MemoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryView.swift; sourceTree = "<group>"; };
+		3AC2269DE84589ED57EF86BC /* GtalkieSyncedParagraphView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GtalkieSyncedParagraphView.swift; sourceTree = "<group>"; };
+		3B54847562E5E0A828F37313 /* AudioChunker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioChunker.swift; sourceTree = "<group>"; };
+		3C582E21FF1C737BAE156C1C /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
+		3EF29367A7549F866DF7151B /* TalkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkView.swift; sourceTree = "<group>"; };
+		42C8D5C96BEAF7F81AD8C095 /* AnthropicSans-Variable.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "AnthropicSans-Variable.ttf"; sourceTree = "<group>"; };
+		474E3C1B424103D0C2CE5A47 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
+		48EDAE43D9B2B90E5A92DAD8 /* PodcastPlaybackEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PodcastPlaybackEngine.swift; sourceTree = "<group>"; };
+		4D5019B9D02C3BAF29AA584F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		4E5C12EC4A6569FA454EC566 /* AudioDiskCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioDiskCache.swift; sourceTree = "<group>"; };
+		58B1BCC3353300F216905606 /* SidebarDrawerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarDrawerView.swift; sourceTree = "<group>"; };
+		5B76C8C7B31A50FEBD39EE6F /* Accelerate.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Accelerate.framework; path = System/Library/Frameworks/Accelerate.framework; sourceTree = SDKROOT; };
+		678D7823798F0137F61F32DB /* DomainModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DomainModels.swift; sourceTree = "<group>"; };
+		6F905CE7FF4D1BBC8682F71E /* OpenRouterClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenRouterClient.swift; sourceTree = "<group>"; };
+		7647CBD4DF79E3146DDBBE4C /* PDFKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = PDFKit.framework; path = System/Library/Frameworks/PDFKit.framework; sourceTree = SDKROOT; };
+		786615D6A525ED0AA57B0F1A /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
+		787C6E21932C91F3D58B7487 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
+		79EB2EF65C0D506FB5301D46 /* AnthropicSerif-Variable.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "AnthropicSerif-Variable.ttf"; sourceTree = "<group>"; };
+		7B265744823642A1C3360724 /* SpeechRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechRecorder.swift; sourceTree = "<group>"; };
+		903132D15BA2C57AA267E948 /* SystemPromptBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemPromptBuilder.swift; sourceTree = "<group>"; };
+		911A989C98504E86CC731F36 /* NotoSerifSC.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = NotoSerifSC.ttf; sourceTree = "<group>"; };
+		93835822D9BCC4D075D418BD /* PodcastPlayerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PodcastPlayerSheet.swift; sourceTree = "<group>"; };
+		99886E67A3698099074C67E3 /* Speech.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Speech.framework; path = System/Library/Frameworks/Speech.framework; sourceTree = SDKROOT; };
+		A0CAE6288ED4AD929B60B03F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		ADF4AFB043F4BD67E34C2FF2 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		B4574CECDC0F88394F862F49 /* SQLiteDB.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLiteDB.swift; sourceTree = "<group>"; };
+		BB2FA33B90A33DCF707727B7 /* MediaPlayer.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MediaPlayer.framework; path = System/Library/Frameworks/MediaPlayer.framework; sourceTree = SDKROOT; };
+		BC878A8DE1D5DB0732459519 /* GtalkieChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GtalkieChrome.swift; sourceTree = "<group>"; };
+		C36C6C56A90B32DE6844B18D /* GeminiModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeminiModels.swift; sourceTree = "<group>"; };
+		C6FFC38AB9AEED9B06F9D48C /* MemoryCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryCoordinator.swift; sourceTree = "<group>"; };
+		D2FA3092810865049ED05FA7 /* GtalkieApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GtalkieApp.swift; sourceTree = "<group>"; };
+		E1B4258A08E1578DD36AA1A8 /* GeminiClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeminiClient.swift; sourceTree = "<group>"; };
+		F6C4551A9ED5FDCF78D43CDB /* MemoryBootstrapSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryBootstrapSheet.swift; sourceTree = "<group>"; };
+		FB3C8A1C0CDC632B25D39FE2 /* PricingAndQuota.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PricingAndQuota.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		23FD6A639F9161CB9E29E326 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				56ADE6268FA60440062EBB21 /* libsqlite3.tbd in Frameworks */,
+				DCDC0B42A84D5C2F6A524479 /* AVFoundation.framework in Frameworks */,
+				58CBEC597F9E3EB6E6169331 /* MediaPlayer.framework in Frameworks */,
+				2BD739EB1EAEBAD0BF14EC8B /* Accelerate.framework in Frameworks */,
+				C77544FDC8F9F9F10BE1715F /* Security.framework in Frameworks */,
+				BF834F23D1BF49D37008241E /* PDFKit.framework in Frameworks */,
+				E762AA6AFC0123D2296D524D /* Speech.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0246F2756ACF45B437B56D23 /* Talk */ = {
+			isa = PBXGroup;
+			children = (
+				3AC2269DE84589ED57EF86BC /* GtalkieSyncedParagraphView.swift */,
+				93835822D9BCC4D075D418BD /* PodcastPlayerSheet.swift */,
+				3EF29367A7549F866DF7151B /* TalkView.swift */,
+			);
+			path = Talk;
+			sourceTree = "<group>";
+		};
+		02BAAF8873CFB1687662043C /* Theme */ = {
+			isa = PBXGroup;
+			children = (
+				BC878A8DE1D5DB0732459519 /* GtalkieChrome.swift */,
+				187FB93E91AAAA880F4C22DF /* GtalkieTheme.swift */,
+			);
+			path = Theme;
+			sourceTree = "<group>";
+		};
+		0C91BA9CD121FEF329FE366C /* Billing */ = {
+			isa = PBXGroup;
+			children = (
+				FB3C8A1C0CDC632B25D39FE2 /* PricingAndQuota.swift */,
+			);
+			path = Billing;
+			sourceTree = "<group>";
+		};
+		2900DA228C4481A2C6FA2957 /* Sidebar */ = {
+			isa = PBXGroup;
+			children = (
+				58B1BCC3353300F216905606 /* SidebarDrawerView.swift */,
+			);
+			path = Sidebar;
+			sourceTree = "<group>";
+		};
+		635BE25D361C6063D5D17853 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				ADF4AFB043F4BD67E34C2FF2 /* SettingsView.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		66FBB22D129F17038EC6D535 = {
+			isa = PBXGroup;
+			children = (
+				9D57A3CFE2F7A4A6897375FE /* Gtalkie */,
+				CA545E5F4D0561C4FB6A0B9F /* Frameworks */,
+				F32F68AEF575ACDD979A0D1B /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		6771728BDE2974B65A7DB95F /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				8BFE64C02E2D48B3AB69E5BB /* Memory */,
+				635BE25D361C6063D5D17853 /* Settings */,
+				2900DA228C4481A2C6FA2957 /* Sidebar */,
+				0246F2756ACF45B437B56D23 /* Talk */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		678ACB7CA228C18EDFA2DCB3 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				42C8D5C96BEAF7F81AD8C095 /* AnthropicSans-Variable.ttf */,
+				79EB2EF65C0D506FB5301D46 /* AnthropicSerif-Variable.ttf */,
+				911A989C98504E86CC731F36 /* NotoSerifSC.ttf */,
+			);
+			path = Fonts;
+			sourceTree = "<group>";
+		};
+		7659EC94F2B293169F8EE84A /* Security */ = {
+			isa = PBXGroup;
+			children = (
+				474E3C1B424103D0C2CE5A47 /* KeychainStore.swift */,
+			);
+			path = Security;
+			sourceTree = "<group>";
+		};
+		8BFE64C02E2D48B3AB69E5BB /* Memory */ = {
+			isa = PBXGroup;
+			children = (
+				F6C4551A9ED5FDCF78D43CDB /* MemoryBootstrapSheet.swift */,
+				34E164E1BA86D266AAB8AECC /* MemoryView.swift */,
+			);
+			path = Memory;
+			sourceTree = "<group>";
+		};
+		91295FAC14B3DA5172A90665 /* Audio */ = {
+			isa = PBXGroup;
+			children = (
+				3B54847562E5E0A828F37313 /* AudioChunker.swift */,
+				48EDAE43D9B2B90E5A92DAD8 /* PodcastPlaybackEngine.swift */,
+				7B265744823642A1C3360724 /* SpeechRecorder.swift */,
+				2862010C16CAB97A478DA8F8 /* WordAlignmentService.swift */,
+			);
+			path = Audio;
+			sourceTree = "<group>";
+		};
+		9D57A3CFE2F7A4A6897375FE /* Gtalkie */ = {
+			isa = PBXGroup;
+			children = (
+				FE794D9564B7D6E4B88C88C8 /* App */,
+				E30A2D24009E60A49BBFBC36 /* Core */,
+				6771728BDE2974B65A7DB95F /* Features */,
+				A2D5B21503DE2E17B8AC5784 /* Resources */,
+			);
+			path = Gtalkie;
+			sourceTree = "<group>";
+		};
+		A272A43D856B739D0DB93B07 /* Network */ = {
+			isa = PBXGroup;
+			children = (
+				E1B4258A08E1578DD36AA1A8 /* GeminiClient.swift */,
+				C36C6C56A90B32DE6844B18D /* GeminiModels.swift */,
+				6F905CE7FF4D1BBC8682F71E /* OpenRouterClient.swift */,
+			);
+			path = Network;
+			sourceTree = "<group>";
+		};
+		A2D5B21503DE2E17B8AC5784 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				A0CAE6288ED4AD929B60B03F /* Assets.xcassets */,
+				4D5019B9D02C3BAF29AA584F /* Info.plist */,
+				678ACB7CA228C18EDFA2DCB3 /* Fonts */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		A46291EBB80AA282CF3F6210 /* Memory */ = {
+			isa = PBXGroup;
+			children = (
+				074EC887F8DB9EC216D9560D /* DocumentIngestionService.swift */,
+				C6FFC38AB9AEED9B06F9D48C /* MemoryCoordinator.swift */,
+				903132D15BA2C57AA267E948 /* SystemPromptBuilder.swift */,
+			);
+			path = Memory;
+			sourceTree = "<group>";
+		};
+		BDCD3C6F2815B3F72A36F37E /* Storage */ = {
+			isa = PBXGroup;
+			children = (
+				4E5C12EC4A6569FA454EC566 /* AudioDiskCache.swift */,
+				B4574CECDC0F88394F862F49 /* SQLiteDB.swift */,
+			);
+			path = Storage;
+			sourceTree = "<group>";
+		};
+		CA545E5F4D0561C4FB6A0B9F /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				5B76C8C7B31A50FEBD39EE6F /* Accelerate.framework */,
+				787C6E21932C91F3D58B7487 /* AVFoundation.framework */,
+				3C582E21FF1C737BAE156C1C /* libsqlite3.tbd */,
+				BB2FA33B90A33DCF707727B7 /* MediaPlayer.framework */,
+				7647CBD4DF79E3146DDBBE4C /* PDFKit.framework */,
+				786615D6A525ED0AA57B0F1A /* Security.framework */,
+				99886E67A3698099074C67E3 /* Speech.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		CCD487D6B531762A8A79E31B /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				678D7823798F0137F61F32DB /* DomainModels.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		E30A2D24009E60A49BBFBC36 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				91295FAC14B3DA5172A90665 /* Audio */,
+				0C91BA9CD121FEF329FE366C /* Billing */,
+				A46291EBB80AA282CF3F6210 /* Memory */,
+				CCD487D6B531762A8A79E31B /* Models */,
+				A272A43D856B739D0DB93B07 /* Network */,
+				7659EC94F2B293169F8EE84A /* Security */,
+				BDCD3C6F2815B3F72A36F37E /* Storage */,
+				02BAAF8873CFB1687662043C /* Theme */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		F32F68AEF575ACDD979A0D1B /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				1F788EFDD32B423F2BAE31ED /* Gtalkie.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		FE794D9564B7D6E4B88C88C8 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				2C11A071432043D9B1D06809 /* AppStore.swift */,
+				D2FA3092810865049ED05FA7 /* GtalkieApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		98F7B83849EB4DB3310A3079 /* Gtalkie */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9C20F88E3CD8564FB69D20C5 /* Build configuration list for PBXNativeTarget "Gtalkie" */;
+			buildPhases = (
+				76AF9354A100B5AFF4881239 /* Sources */,
+				2176A00C8269273075F7C5A8 /* Resources */,
+				23FD6A639F9161CB9E29E326 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Gtalkie;
+			packageProductDependencies = (
+			);
+			productName = Gtalkie;
+			productReference = 1F788EFDD32B423F2BAE31ED /* Gtalkie.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		F813C38CD10E97EC994F6C38 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					98F7B83849EB4DB3310A3079 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 82C0A665EAA0789A696CA83E /* Build configuration list for PBXProject "Gtalkie" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 66FBB22D129F17038EC6D535;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = F32F68AEF575ACDD979A0D1B /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				98F7B83849EB4DB3310A3079 /* Gtalkie */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		2176A00C8269273075F7C5A8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0A2F02E75EED4439C3ABF14B /* AnthropicSans-Variable.ttf in Resources */,
+				EF03C8F2BAB8938E3FA91641 /* AnthropicSerif-Variable.ttf in Resources */,
+				57DB66746CC4DD7E50AFD5D1 /* Assets.xcassets in Resources */,
+				F6F96D0696A0780A54A434E3 /* NotoSerifSC.ttf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		76AF9354A100B5AFF4881239 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9A3A1ACB8700E5BE30564E80 /* AppStore.swift in Sources */,
+				088D237742EB765561CFB9C8 /* AudioChunker.swift in Sources */,
+				6A93F1E3484160C1D4A7DF9B /* AudioDiskCache.swift in Sources */,
+				0CC4E282B0659A2EA83725BB /* DocumentIngestionService.swift in Sources */,
+				0ABBC50D7C31157926372BB6 /* DomainModels.swift in Sources */,
+				7E995D5D2B350A6383EC66DB /* GeminiClient.swift in Sources */,
+				95E853C5718F41BEA635B968 /* GeminiModels.swift in Sources */,
+				A1E524FC89DE453A84DF4D92 /* GtalkieApp.swift in Sources */,
+				426A1A368EBDA97862C927D6 /* GtalkieChrome.swift in Sources */,
+				8B052A25595B0721EB982FA7 /* GtalkieSyncedParagraphView.swift in Sources */,
+				EDE438B4925CEA914E387061 /* GtalkieTheme.swift in Sources */,
+				BEB8834F7C2D4F53B263CBE2 /* KeychainStore.swift in Sources */,
+				76C8B84A8F0A55C4F2B43F07 /* MemoryBootstrapSheet.swift in Sources */,
+				F97F0D9129446CD40D6B5ABD /* MemoryCoordinator.swift in Sources */,
+				653E3014FF3966532FDFC782 /* MemoryView.swift in Sources */,
+				0EF88DA49247632EB673966A /* OpenRouterClient.swift in Sources */,
+				14833F3D0C733551C6245309 /* PodcastPlaybackEngine.swift in Sources */,
+				A60E3196B6EE2EE80849EA36 /* PodcastPlayerSheet.swift in Sources */,
+				A81DB263982C85FB439E5D39 /* PricingAndQuota.swift in Sources */,
+				69ACCA90ADB9B19C51F82328 /* SQLiteDB.swift in Sources */,
+				35C24C28FE65F9F24845EA39 /* SettingsView.swift in Sources */,
+				E7B7E6609D8DD0AA2B8A7615 /* SidebarDrawerView.swift in Sources */,
+				6F0F1596D3BE2637E97A6AE1 /* SpeechRecorder.swift in Sources */,
+				6B5BC4B0B163179725BC2C39 /* SystemPromptBuilder.swift in Sources */,
+				7F0D7A8B93175BB79869021F /* TalkView.swift in Sources */,
+				4B060B1D132C99A101153551 /* WordAlignmentService.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		05A4F3F94112F2587583BA07 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Gtalkie/Resources/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.gtalkie;
+				PRODUCT_NAME = Gtalkie;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		239F4717DC71146DEDC56083 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		8C1E8ACA41CE687365E8F19D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		BA766C6D2F3B4C776F830808 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Gtalkie/Resources/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.gtalkie;
+				PRODUCT_NAME = Gtalkie;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		82C0A665EAA0789A696CA83E /* Build configuration list for PBXProject "Gtalkie" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				239F4717DC71146DEDC56083 /* Debug */,
+				8C1E8ACA41CE687365E8F19D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9C20F88E3CD8564FB69D20C5 /* Build configuration list for PBXNativeTarget "Gtalkie" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BA766C6D2F3B4C776F830808 /* Debug */,
+				05A4F3F94112F2587583BA07 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = F813C38CD10E97EC994F6C38 /* Project object */;
+}
