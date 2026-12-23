@@ -42,7 +42,7 @@ enum GtalkieTheme {
     static let cta = adaptiveColor(light: 0x141413, dark: 0xF5F4F0)
     static let ctaInk = adaptiveColor(light: 0xFAF9F5, dark: 0x141413)
 
-    static let activeParagraphWash = adaptiveColor(light: 0xF2EFE6, dark: 0x292724)
+    static let activeParagraphWash = adaptiveColor(light: 0xF0EDE4, dark: 0x22211F)
 
     // Semantic aliases
     static let surfaceSecondary = surfaceSunk

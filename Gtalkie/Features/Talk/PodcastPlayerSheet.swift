@@ -288,7 +288,8 @@ struct PodcastPlayerSheet: View {
                                 .foregroundStyle(GtalkieTheme.ink)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 46)
-                                .background(GtalkieTheme.surfaceSunk, in: Capsule())
+                                .contentShape(Capsule())
+                                .gtalkieLiquidGlass(in: Capsule(), interactive: true)
                             }
                             .buttonStyle(.plain)
                         }

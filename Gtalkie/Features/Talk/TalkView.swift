@@ -5,11 +5,14 @@ struct TalkView: View {
     var onOpenSidebar: () -> Void
     var onOpenSettings: () -> Void
 
+    @Environment(\.scenePhase) private var scenePhase
+
     @State private var showNotebookMountSheet = false
     @State private var showMemoryBootstrapSheet = false
     @State private var showModelPickerSheet = false
     @State private var showErrorDetailSheet = false
     @State private var draftText = ""
+    @State private var quotedText: String? = nil
     @State private var expandedThoughtIds: Set<String> = []
     @State private var editablePolishedText = ""
     @State private var showRawTranscript = false
@@ -19,6 +22,16 @@ struct TalkView: View {
     @State private var isKeyboardVisible = false
     @State private var shouldAutoScrollToBottom = true
     @State private var hasScrolledAwayFromBottom = false
+
+    // Playback auto-follow + 6-second silent return to center
+    @State private var isFollowingPlayback = true
+    @State private var activeSelectedParagraphIds: Set<String> = []
+    @State private var isScrubbingBar = false
+    @State private var currentScrollPhase: ScrollPhase = .idle
+    @State private var isProgrammaticScroll = false
+    @State private var programmaticScrollResetTask: Task<Void, Never>? = nil
+    @State private var scrollIdleNonce: Int = 0
+    @State private var lastAutoScrollKey: String = ""
 
     private var hasMessages: Bool { !store.messages.isEmpty }
 
@@ -95,10 +108,26 @@ struct TalkView: View {
         .onChange(of: store.currentConversation?.id) { _, _ in
             shouldAutoScrollToBottom = true
             hasScrolledAwayFromBottom = false
+            isFollowingPlayback = true
+            activeSelectedParagraphIds.removeAll()
+            isProgrammaticScroll = false
+            programmaticScrollResetTask?.cancel()
+            lastAutoScrollKey = ""
+            quotedText = nil
             if editingUserMessageId != nil {
                 editingUserMessageId = nil
                 draftText = ""
             }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active {
+                programmaticScrollResetTask?.cancel()
+                isProgrammaticScroll = false
+            }
+        }
+        .onDisappear {
+            programmaticScrollResetTask?.cancel()
+            isProgrammaticScroll = false
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
             isKeyboardVisible = true
@@ -108,77 +137,87 @@ struct TalkView: View {
         }
     }
 
-    // MARK: - Top Floating Native Glass Chrome
+    // MARK: - Top Floating Native Liquid Glass Chrome (44x44pt Symmetrical Circles)
 
     private var floatingTopChrome: some View {
         HStack {
             Button(action: onOpenSidebar) {
                 Image(systemName: "line.3.horizontal.decrease")
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.system(size: 16.5, weight: .medium))
                     .foregroundStyle(GtalkieTheme.ink)
-                    .frame(width: 42, height: 42)
-                    .background(.regularMaterial, in: Circle())
-                    .overlay(Circle().strokeBorder(GtalkieTheme.hairline, lineWidth: 0.6))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
+                    .gtalkieLiquidGlass(in: Circle(), interactive: true)
             }
+            .buttonStyle(.plain)
             .accessibilityLabel("侧边栏")
 
             Spacer()
 
             if hasMessages {
-                HStack(spacing: 14) {
-                    Button {
-                        Task { await store.startNewConversation() }
-                    } label: {
-                        Image(systemName: "square.and.pencil")
-                            .font(.system(size: 16, weight: .regular))
-                            .foregroundStyle(GtalkieTheme.ink)
-                    }
+                GtalkieGlassGroup(spacing: 12) {
+                    HStack(spacing: 12) {
+                        Button {
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            Task { await store.startNewConversation() }
+                        } label: {
+                            Image(systemName: "square.and.pencil")
+                                .font(.system(size: 16.5, weight: .regular))
+                                .foregroundStyle(GtalkieTheme.ink)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Circle())
+                                .gtalkieLiquidGlass(in: Circle(), interactive: true)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("新建对话")
 
-                    Menu {
-                        if let conv = store.currentConversation {
-                            Button {
-                                Task { await store.togglePinConversation(conv) }
-                            } label: {
-                                Label(conv.isPinned ? "取消置顶" : "置顶对话", systemImage: conv.isPinned ? "pin.slash" : "pin")
+                        Menu {
+                            if let conv = store.currentConversation {
+                                Button {
+                                    Task { await store.togglePinConversation(conv) }
+                                } label: {
+                                    Label(conv.isPinned ? "取消置顶" : "置顶对话", systemImage: conv.isPinned ? "pin.slash" : "pin")
+                                }
                             }
-                        }
-                        Button {
-                            showNotebookMountSheet = true
+                            Button {
+                                showNotebookMountSheet = true
+                            } label: {
+                                Label("挂载资料", systemImage: "paperclip")
+                            }
+                            Button {
+                                store.updateSettings { $0.thinkingLevel = $0.thinkingLevel.nextCycled }
+                            } label: {
+                                Label(
+                                    "思考：\(store.settings.thinkingLevel.nextCycled.shortLabel)",
+                                    systemImage: "sparkles"
+                                )
+                            }
+                            Button {
+                                store.triggerManualReflectionNow()
+                            } label: {
+                                Label("提炼记忆", systemImage: "brain")
+                            }
                         } label: {
-                            Label("挂载资料", systemImage: "paperclip")
+                            Image(systemName: "ellipsis")
+                                .font(.system(size: 16.5, weight: .medium))
+                                .foregroundStyle(GtalkieTheme.ink)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Circle())
+                                .gtalkieLiquidGlass(in: Circle(), interactive: true)
                         }
-                        Button {
-                            store.updateSettings { $0.thinkingLevel = $0.thinkingLevel.nextCycled }
-                        } label: {
-                            Label(
-                                "思考：\(store.settings.thinkingLevel.nextCycled.shortLabel)",
-                                systemImage: "sparkles"
-                            )
-                        }
-                        Button {
-                            store.triggerManualReflectionNow()
-                        } label: {
-                            Label("提炼记忆", systemImage: "brain")
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis")
-                            .font(.system(size: 16, weight: .medium))
-                            .foregroundStyle(GtalkieTheme.ink)
+                        .accessibilityLabel("更多选项")
                     }
                 }
-                .padding(.horizontal, 14)
-                .frame(height: 42)
-                .background(.regularMaterial, in: Capsule())
-                .overlay(Capsule().strokeBorder(GtalkieTheme.hairline, lineWidth: 0.6))
             } else {
                 Button(action: onOpenSettings) {
                     Image(systemName: "person")
-                        .font(.system(size: 16, weight: .medium))
+                        .font(.system(size: 16.5, weight: .medium))
                         .foregroundStyle(GtalkieTheme.ink)
-                        .frame(width: 42, height: 42)
-                        .background(.regularMaterial, in: Circle())
-                        .overlay(Circle().strokeBorder(GtalkieTheme.hairline, lineWidth: 0.6))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
+                        .gtalkieLiquidGlass(in: Circle(), interactive: true)
                 }
+                .buttonStyle(.plain)
                 .accessibilityLabel("设置")
             }
         }
@@ -255,17 +294,136 @@ struct TalkView: View {
         }
     }
 
-    // MARK: - Active Conversation Stream (IMG_3705 / IMG_3706)
+    // MARK: - Active Conversation Stream (Flattened Direct LazyVStack Items for 100% Reliable Paragraph Scrolling)
+
+    private enum StreamRow: Identifiable {
+        case userMessage(ChatMessage)
+        case assistantThought(ChatMessage)
+        case assistantParagraph(ChatMessage, MessageParagraph, Bool) // isFirstParagraph
+        case assistantFooter(ChatMessage)
+
+        var id: String {
+            switch self {
+            case .userMessage(let msg): return msg.id
+            case .assistantThought(let msg): return "thought_\(msg.id)"
+            case .assistantParagraph(let msg, let para, _): return "para_\(msg.id)_\(para.index)"
+            case .assistantFooter(let msg): return "footer_\(msg.id)"
+            }
+        }
+    }
+
+    private var flattenedStreamRows: [StreamRow] {
+        var rows: [StreamRow] = []
+        for msg in store.messages {
+            if msg.role == .user {
+                rows.append(.userMessage(msg))
+            } else {
+                if !msg.thoughtSummary.isEmpty {
+                    rows.append(.assistantThought(msg))
+                }
+                let paras = msg.indexedParagraphs
+                for (i, para) in paras.enumerated() {
+                    rows.append(.assistantParagraph(msg, para, i == 0))
+                }
+                if !msg.groundingSources.isEmpty || !msg.retrievedSnippets.isEmpty || (!msg.isStreaming && !msg.content.isEmpty) {
+                    rows.append(.assistantFooter(msg))
+                }
+            }
+        }
+        return rows
+    }
+
+    private struct PlaybackScrollTarget: Equatable {
+        let key: String
+        let viewId: String
+        let anchorY: CGFloat
+    }
+
+    private var activePlaybackScrollTarget: PlaybackScrollTarget? {
+        guard store.player.isPlaying,
+              store.isViewingActivePodcastConversation,
+              let msgId = store.player.activeMessageId,
+              let msg = store.messages.first(where: { $0.id == msgId }) else {
+            return nil
+        }
+        let paras = msg.indexedParagraphs
+        guard !paras.isEmpty else { return nil }
+        let pIdx = max(0, min(paras.count - 1, store.player.currentParagraphIndex))
+        let para = paras[pIdx]
+        let viewId = "para_\(msgId)_\(para.index)"
+
+        // For normal paragraphs keep centered at ~42% viewport height (above composer dock);
+        // for tall paragraphs smoothly advance across 3 vertical buckets as spoken word moves down.
+        let paraLen = para.utf16End - para.utf16Start
+        let bucket: Int
+        let anchorY: CGFloat
+        if paraLen <= 160 {
+            bucket = 0
+            anchorY = 0.42
+        } else {
+            let frac: Double
+            if let word = store.player.activeWordUTF16Range,
+               word.lowerBound >= para.utf16Start,
+               word.lowerBound <= para.utf16End {
+                frac = Double(word.lowerBound - para.utf16Start) / Double(max(1, paraLen))
+            } else {
+                frac = 0.0
+            }
+            if frac < 0.35 {
+                bucket = 0
+                anchorY = 0.32
+            } else if frac < 0.70 {
+                bucket = 1
+                anchorY = 0.46
+            } else {
+                bucket = 2
+                anchorY = 0.62
+            }
+        }
+        return PlaybackScrollTarget(
+            key: "\(msgId)_\(para.index)_\(bucket)",
+            viewId: viewId,
+            anchorY: anchorY
+        )
+    }
+
+    private var autoReturnTaskID: String {
+        let isActive = (scenePhase == .active)
+        let isIdle = (currentScrollPhase == .idle)
+        let hasSel = !activeSelectedParagraphIds.isEmpty
+        return "\(scrollIdleNonce)_\(isFollowingPlayback)_\(store.player.isPlaying)_\(store.isViewingActivePodcastConversation)_\(isIdle)_\(hasSel)_\(isKeyboardVisible)_\(isComposerFocused)_\(isScrubbingBar)_\(isActive)"
+    }
+
+    private func performProgrammaticScrollToActive(proxy: ScrollViewProxy, animated: Bool) {
+        guard let target = activePlaybackScrollTarget else { return }
+        lastAutoScrollKey = target.key
+        isProgrammaticScroll = true
+        programmaticScrollResetTask?.cancel()
+
+        if animated {
+            withAnimation(.easeInOut(duration: 0.48)) {
+                proxy.scrollTo(target.viewId, anchor: UnitPoint(x: 0.5, y: target.anchorY))
+            }
+        } else {
+            proxy.scrollTo(target.viewId, anchor: UnitPoint(x: 0.5, y: target.anchorY))
+        }
+
+        programmaticScrollResetTask = Task {
+            try? await Task.sleep(for: .milliseconds(650))
+            guard !Task.isCancelled else { return }
+            isProgrammaticScroll = false
+        }
+    }
 
     private var conversationScrollBody: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 24) {
+                LazyVStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 54)
 
-                    ForEach(store.messages) { msg in
-                        messageRow(msg)
-                            .id(msg.id)
+                    ForEach(flattenedStreamRows) { row in
+                        streamRowView(row)
+                            .id(row.id)
                     }
 
                     if store.isGeneratingResponse {
@@ -282,26 +440,38 @@ struct TalkView: View {
                             }
                             Spacer()
                         }
+                        .padding(.top, 18)
                         .padding(.vertical, 4)
                         .transition(.opacity)
                         .id("activity_indicator")
                     }
 
-                    Color.clear.frame(height: 24).id("bottom_anchor")
+                    Color.clear.frame(height: 28).id("bottom_anchor")
                 }
                 .padding(.horizontal, 20)
             }
             .scrollDismissesKeyboard(.interactively)
-            .contentShape(Rectangle())
-            .onTapGesture {
-                if isComposerFocused || isKeyboardVisible {
-                    dismissKeyboard()
-                }
-            }
             .onScrollPhaseChange { _, newPhase in
-                // Yield auto-scroll immediately the instant the user starts dragging/moving the screen
+                currentScrollPhase = newPhase
                 if newPhase == .interacting {
                     shouldAutoScrollToBottom = false
+                    if !isProgrammaticScroll {
+                        isFollowingPlayback = false
+                    }
+                } else if newPhase == .idle {
+                    if !isFollowingPlayback {
+                        scrollIdleNonce += 1
+                    }
+                }
+            }
+            .onScrollGeometryChange(for: CGFloat.self) { geo in
+                geo.contentOffset.y
+            } action: { oldY, newY in
+                if !isProgrammaticScroll && abs(newY - oldY) > 6 && currentScrollPhase != .animating {
+                    if isFollowingPlayback && store.player.isPlaying {
+                        isFollowingPlayback = false
+                    }
+                    scrollIdleNonce += 1
                 }
             }
             .onScrollGeometryChange(for: Bool.self) { geo in
@@ -316,34 +486,131 @@ struct TalkView: View {
                     shouldAutoScrollToBottom = true
                 }
             }
+            // Self-healing 6-second silent auto-return to centered active playback paragraph
+            .task(id: autoReturnTaskID) {
+                guard scenePhase == .active,
+                      store.player.isPlaying,
+                      store.isViewingActivePodcastConversation,
+                      !isFollowingPlayback,
+                      currentScrollPhase == .idle,
+                      activeSelectedParagraphIds.isEmpty,
+                      !isKeyboardVisible,
+                      !isComposerFocused,
+                      !isScrubbingBar else {
+                    return
+                }
+                try? await Task.sleep(for: .seconds(6))
+                guard !Task.isCancelled else { return }
+                guard scenePhase == .active,
+                      store.player.isPlaying,
+                      store.isViewingActivePodcastConversation,
+                      currentScrollPhase == .idle,
+                      activeSelectedParagraphIds.isEmpty,
+                      !isKeyboardVisible,
+                      !isComposerFocused,
+                      !isScrubbingBar else {
+                    return
+                }
+                isFollowingPlayback = true
+                performProgrammaticScrollToActive(proxy: proxy, animated: true)
+            }
+            .onChange(of: activePlaybackScrollTarget) { _, target in
+                guard let target,
+                      isFollowingPlayback,
+                      scenePhase == .active,
+                      currentScrollPhase == .idle,
+                      activeSelectedParagraphIds.isEmpty,
+                      !isKeyboardVisible,
+                      !isComposerFocused,
+                      !isScrubbingBar else {
+                    return
+                }
+                guard lastAutoScrollKey != target.key else { return }
+                performProgrammaticScrollToActive(proxy: proxy, animated: true)
+            }
+            .onChange(of: store.player.isPlaying) { _, playing in
+                if playing && isFollowingPlayback && currentScrollPhase == .idle && activeSelectedParagraphIds.isEmpty {
+                    performProgrammaticScrollToActive(proxy: proxy, animated: true)
+                }
+            }
+            .onChange(of: isScrubbingBar) { _, scrubbing in
+                if scrubbing {
+                    isFollowingPlayback = false
+                } else {
+                    isFollowingPlayback = true
+                    performProgrammaticScrollToActive(proxy: proxy, animated: true)
+                }
+            }
             .onChange(of: store.messages.count) { oldCount, newCount in
                 if newCount > oldCount {
-                    // New message sent or new turn started -> re-enable auto-scroll
                     shouldAutoScrollToBottom = true
                     hasScrolledAwayFromBottom = false
+                    isProgrammaticScroll = true
                     withAnimation(.easeOut(duration: 0.25)) {
                         proxy.scrollTo("bottom_anchor", anchor: .bottom)
+                    }
+                    programmaticScrollResetTask?.cancel()
+                    programmaticScrollResetTask = Task {
+                        try? await Task.sleep(for: .milliseconds(400))
+                        guard !Task.isCancelled else { return }
+                        isProgrammaticScroll = false
                     }
                 }
             }
             .onChange(of: store.messages.last?.content.count ?? 0) { oldLen, newLen in
-                guard shouldAutoScrollToBottom else { return }
+                let isPlayingOlderMessage = store.player.isPlaying &&
+                    store.isViewingActivePodcastConversation &&
+                    store.player.activeMessageId != store.messages.last?.id
+                guard shouldAutoScrollToBottom, !isPlayingOlderMessage else { return }
                 if newLen - oldLen > 40 || (oldLen == 0 && newLen > 0) {
+                    isProgrammaticScroll = true
                     proxy.scrollTo("bottom_anchor", anchor: .bottom)
+                    programmaticScrollResetTask?.cancel()
+                    programmaticScrollResetTask = Task {
+                        try? await Task.sleep(for: .milliseconds(250))
+                        guard !Task.isCancelled else { return }
+                        isProgrammaticScroll = false
+                    }
                 }
             }
             .onChange(of: store.activityPhase) { _, phase in
-                guard shouldAutoScrollToBottom, phase != .idle else { return }
+                let isPlayingOlderMessage = store.player.isPlaying &&
+                    store.isViewingActivePodcastConversation &&
+                    store.player.activeMessageId != store.messages.last?.id
+                guard shouldAutoScrollToBottom, !isPlayingOlderMessage, phase != .idle else { return }
+                isProgrammaticScroll = true
                 withAnimation(.easeOut(duration: 0.2)) {
                     proxy.scrollTo("bottom_anchor", anchor: .bottom)
+                }
+                programmaticScrollResetTask?.cancel()
+                programmaticScrollResetTask = Task {
+                    try? await Task.sleep(for: .milliseconds(350))
+                    guard !Task.isCancelled else { return }
+                    isProgrammaticScroll = false
                 }
             }
             .task(id: store.scrollToMessageId) {
                 guard let targetId = store.scrollToMessageId else { return }
                 try? await Task.sleep(for: .milliseconds(90))
                 if store.messages.contains(where: { $0.id == targetId }) {
-                    withAnimation(.easeOut(duration: 0.28)) {
-                        proxy.scrollTo(targetId, anchor: .top)
+                    isFollowingPlayback = true
+                    if activePlaybackScrollTarget != nil {
+                        performProgrammaticScrollToActive(proxy: proxy, animated: true)
+                    } else if let firstPara = store.messages.first(where: { $0.id == targetId })?.indexedParagraphs.first {
+                        isProgrammaticScroll = true
+                        withAnimation(.easeOut(duration: 0.28)) {
+                            proxy.scrollTo("para_\(targetId)_\(firstPara.index)", anchor: .top)
+                        }
+                        programmaticScrollResetTask?.cancel()
+                        programmaticScrollResetTask = Task {
+                            try? await Task.sleep(for: .milliseconds(450))
+                            guard !Task.isCancelled else { return }
+                            isProgrammaticScroll = false
+                        }
+                    } else {
+                        withAnimation(.easeOut(duration: 0.28)) {
+                            proxy.scrollTo(targetId, anchor: .top)
+                        }
                     }
                 }
                 store.scrollToMessageId = nil
@@ -352,28 +619,74 @@ struct TalkView: View {
     }
 
     @ViewBuilder
-    private func messageRow(_ msg: ChatMessage) -> some View {
-        if msg.role == .user {
-            VStack(alignment: .trailing, spacing: 6) {
+    private func streamRowView(_ row: StreamRow) -> some View {
+        switch row {
+        case .userMessage(let msg):
+            userMessageView(msg)
+                .padding(.top, 24)
+
+        case .assistantThought(let msg):
+            assistantThoughtView(msg)
+                .padding(.top, 20)
+
+        case .assistantParagraph(let msg, let paragraph, let isFirst):
+            assistantParagraphView(msg: msg, paragraph: paragraph)
+                .padding(.top, isFirst ? (msg.thoughtSummary.isEmpty ? 20 : 14) : 15)
+
+        case .assistantFooter(let msg):
+            assistantFooterView(msg)
+                .padding(.top, 14)
+        }
+    }
+
+    private func userMessageView(_ msg: ChatMessage) -> some View {
+        let parsed = parseQuotedUserMessage(msg.content)
+        return VStack(alignment: .trailing, spacing: 6) {
                 HStack {
                     Spacer(minLength: 48)
-                    Text(msg.content)
-                        .font(GtalkieTheme.uiFont(size: 16))
-                        .foregroundStyle(GtalkieTheme.ink)
-                        .lineSpacing(5)
-                        .multilineTextAlignment(.leading)
-                        .textSelection(.enabled)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
-                        .background(
-                            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                .fill(GtalkieTheme.userBubble)
-                        )
-                        .onTapGesture {
-                            if isComposerFocused || isKeyboardVisible {
-                                dismissKeyboard()
+                    VStack(alignment: .leading, spacing: 8) {
+                        if let quote = parsed.quote {
+                            HStack(alignment: .top, spacing: 6) {
+                                Image(systemName: "arrow.turn.down.right")
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundStyle(GtalkieTheme.tertiary)
+                                    .padding(.top, 3)
+
+                                Text(quote)
+                                    .font(GtalkieTheme.uiFont(size: 13))
+                                    .foregroundStyle(GtalkieTheme.secondary)
+                                    .lineSpacing(2.5)
+                                    .lineLimit(2)
+                                    .multilineTextAlignment(.leading)
                             }
+                            .padding(.vertical, 6)
+                            .padding(.horizontal, 10)
+                            .background(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .fill(GtalkieTheme.canvas.opacity(0.65))
+                            )
                         }
+
+                        if !parsed.body.isEmpty {
+                            Text(parsed.body)
+                                .font(GtalkieTheme.uiFont(size: 16))
+                                .foregroundStyle(GtalkieTheme.ink)
+                                .lineSpacing(5)
+                                .multilineTextAlignment(.leading)
+                                .textSelection(.enabled)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .fill(GtalkieTheme.userBubble)
+                    )
+                    .onTapGesture {
+                        if isComposerFocused || isKeyboardVisible {
+                            dismissKeyboard()
+                        }
+                    }
                 }
 
                 // Subtle action icons under user bubble: Copy, Edit, Retry
@@ -429,92 +742,95 @@ struct TalkView: View {
                 }
                 .padding(.trailing, 4)
             }
-        } else {
-            assistantEditorialBlock(msg)
+    }
+
+    private func assistantThoughtView(_ msg: ChatMessage) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button {
+                toggleSet(&expandedThoughtIds, msg.id)
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "clock")
+                        .font(.system(size: 13))
+                    Text(thoughtPreviewTitle(msg.thoughtSummary))
+                        .font(GtalkieTheme.uiFont(size: 14))
+                        .lineLimit(1)
+                    Image(systemName: expandedThoughtIds.contains(msg.id) ? "chevron.down" : "chevron.right")
+                        .font(.system(size: 11, weight: .medium))
+                }
+                .foregroundStyle(GtalkieTheme.tertiary)
+            }
+            .buttonStyle(.plain)
+
+            if expandedThoughtIds.contains(msg.id) {
+                Text(msg.thoughtSummary)
+                    .font(GtalkieTheme.uiFont(size: 13.5))
+                    .foregroundStyle(GtalkieTheme.secondary)
+                    .lineSpacing(5)
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(GtalkieTheme.surfaceSunk, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
         }
     }
 
-    private func assistantEditorialBlock(_ msg: ChatMessage) -> some View {
+    private func assistantParagraphView(msg: ChatMessage, paragraph: MessageParagraph) -> some View {
         let isThisPlaying = store.player.activeMessageId == msg.id
-        let paragraphs = msg.indexedParagraphs
         let activeWordRange = isThisPlaying ? store.player.activeWordUTF16Range : nil
+        let isActiveSpoken = isThisPlaying &&
+            (store.player.isPlaying || store.player.currentTime > 0 || activeWordRange != nil) &&
+            store.player.currentParagraphIndex == paragraph.index
+        let paraSelKey = "para_\(msg.id)_\(paragraph.index)"
 
-        return VStack(alignment: .leading, spacing: 14) {
-            // Single-line quiet Thinking Toggle (Calibrated to IMG_3706)
-            if !msg.thoughtSummary.isEmpty {
-                Button {
-                    toggleSet(&expandedThoughtIds, msg.id)
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "clock")
-                            .font(.system(size: 13))
-                        Text(thoughtPreviewTitle(msg.thoughtSummary))
-                            .font(GtalkieTheme.uiFont(size: 14))
-                            .lineLimit(1)
-                        Image(systemName: expandedThoughtIds.contains(msg.id) ? "chevron.down" : "chevron.right")
-                            .font(.system(size: 11, weight: .medium))
-                    }
-                    .foregroundStyle(GtalkieTheme.tertiary)
-                }
-                .buttonStyle(.plain)
-
-                if expandedThoughtIds.contains(msg.id) {
-                    Text(msg.thoughtSummary)
-                        .font(GtalkieTheme.uiFont(size: 13.5))
-                        .foregroundStyle(GtalkieTheme.secondary)
-                        .lineSpacing(5)
-                        .padding(14)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(GtalkieTheme.surfaceSunk, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                }
-            }
-
-            // Editorial response text directly on canvas (no bubble!) with word-level tap & subtle highlight
-            VStack(alignment: .leading, spacing: 15) {
-                ForEach(paragraphs) { paragraph in
-                    let isActiveSpoken = isThisPlaying &&
-                        (store.player.isPlaying || store.player.currentTime > 0 || activeWordRange != nil) &&
-                        store.player.currentParagraphIndex == paragraph.index
-
-                    HStack(alignment: .top, spacing: 0) {
-                        if isActiveSpoken {
-                            RoundedRectangle(cornerRadius: 1.5)
-                                .fill(GtalkieTheme.clay)
-                                .frame(width: 2.5)
-                                .padding(.trailing, 10)
-                                .padding(.vertical, 3)
-                        }
-
-                        GtalkieSyncedParagraphView(
-                            paragraph: paragraph,
-                            fontStyle: store.settings.fontStyle,
-                            activeWordRangeUTF16: activeWordRange,
-                            isKeyboardOpen: isComposerFocused || isKeyboardVisible,
-                            onDismissKeyboard: { dismissKeyboard() },
-                            onTapWord: { globalUTF16 in
-                                guard !msg.isStreaming || isThisPlaying else { return }
-                                Task {
-                                    await store.player.loadAndPlayMessage(
-                                        message: msg,
-                                        conversationTitle: store.currentConversation?.title ?? "Gtalkie",
-                                        settings: store.settings,
-                                        quotaTracker: store.quotaTracker,
-                                        targetUTF16Offset: globalUTF16
-                                    )
-                                }
-                            }
-                        )
-                    }
-                    .padding(.vertical, isActiveSpoken ? 6 : 0)
-                    .padding(.horizontal, isActiveSpoken ? 8 : 0)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(isActiveSpoken ? GtalkieTheme.activeParagraphWash : .clear)
+        return GtalkieSyncedParagraphView(
+            paragraph: paragraph,
+            fontStyle: store.settings.fontStyle,
+            activeWordRangeUTF16: activeWordRange,
+            isKeyboardOpen: isComposerFocused || isKeyboardVisible,
+            isScrollInteracting: currentScrollPhase != .idle,
+            onDismissKeyboard: { dismissKeyboard() },
+            onDoubleTapWord: { globalUTF16 in
+                guard !msg.isStreaming || isThisPlaying else { return }
+                isFollowingPlayback = true
+                Task {
+                    await store.player.loadAndPlayMessage(
+                        message: msg,
+                        conversationTitle: store.currentConversation?.title ?? "Gtalkie",
+                        settings: store.settings,
+                        quotaTracker: store.quotaTracker,
+                        targetUTF16Offset: globalUTF16
                     )
                 }
+            },
+            onQuoteText: { selected in
+                withAnimation(.spring(response: 0.25, dampingFraction: 0.88)) {
+                    editingUserMessageId = nil
+                    quotedText = selected
+                }
+                isComposerFocused = true
+            },
+            onSelectionActiveChanged: { active in
+                if active {
+                    activeSelectedParagraphIds.insert(paraSelKey)
+                    isFollowingPlayback = false
+                } else {
+                    activeSelectedParagraphIds.remove(paraSelKey)
+                }
             }
+        )
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .fill(isActiveSpoken ? GtalkieTheme.activeParagraphWash : .clear)
+                .padding(.horizontal, -12)
+                .padding(.vertical, -7)
+        }
+        .animation(.easeInOut(duration: 0.22), value: isActiveSpoken)
+    }
 
+    private func assistantFooterView(_ msg: ChatMessage) -> some View {
+        let isThisPlaying = store.player.activeMessageId == msg.id
+        return VStack(alignment: .leading, spacing: 12) {
             // Citation chips (Grounding sources + Recalled memories)
             if !msg.groundingSources.isEmpty || !msg.retrievedSnippets.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -642,8 +958,7 @@ struct TalkView: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(GtalkieTheme.hairline, lineWidth: 0.6))
+                .gtalkieLiquidGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .padding(.horizontal, 16)
             }
 
@@ -677,15 +992,16 @@ struct TalkView: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 7)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(GtalkieTheme.hairline, lineWidth: 0.6))
+                .gtalkieLiquidGlass(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .padding(.horizontal, 16)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
 
             if store.shouldShowCompactPodcastBar {
-                CompactPodcastBar(store: store)
-                    .padding(.horizontal, 16)
+                CompactPodcastBar(store: store, onScrubbingChanged: { scrubbing in
+                    isScrubbingBar = scrubbing
+                })
+                .padding(.horizontal, 16)
             }
 
             floatingCapsuleComposer
@@ -697,16 +1013,55 @@ struct TalkView: View {
         .animation(.spring(response: 0.28, dampingFraction: 0.86), value: store.recorder.isRecording)
         .animation(.spring(response: 0.28, dampingFraction: 0.86), value: store.activityPhase == .transcribing)
         .animation(.spring(response: 0.25, dampingFraction: 0.88), value: editingUserMessageId != nil)
+        .animation(.spring(response: 0.25, dampingFraction: 0.88), value: quotedText != nil)
     }
 
     // MARK: - Floating Full-Width Two-Row Composer (Zero Side Dead Space)
 
     private var floatingCapsuleComposer: some View {
-        let hasDraft = !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let hasDraft = !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (quotedText != nil)
         let recording = store.recorder.isRecording
         let polishing = !recording && store.activityPhase == .transcribing
 
         return VStack(alignment: .leading, spacing: 6) {
+            // Inline Quote Attachment inside Composer (tight 1–2 line compact strip, zero vertical stretch)
+            if let quote = quotedText, !recording {
+                HStack(alignment: .center, spacing: 7) {
+                    Image(systemName: "arrow.turn.down.right")
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(GtalkieTheme.tertiary)
+
+                    Text(quote)
+                        .font(GtalkieTheme.uiFont(size: 13))
+                        .foregroundStyle(GtalkieTheme.secondary)
+                        .lineSpacing(2.5)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                    Button {
+                        withAnimation(.spring(response: 0.22, dampingFraction: 0.88)) {
+                            quotedText = nil
+                        }
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .foregroundStyle(GtalkieTheme.tertiary)
+                            .frame(width: 20, height: 20)
+                            .background(GtalkieTheme.composerSurface.opacity(0.85), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("移除引用")
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(GtalkieTheme.surfaceSunk, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .padding(.horizontal, 10)
+                .padding(.top, 10)
+                .transition(.move(edge: .top).combined(with: .opacity))
+            }
+
             // Top Row: Full-width text / live speech / polishing preview
             Group {
                 if recording {
@@ -755,14 +1110,14 @@ struct TalkView: View {
                     GtalkieAutoGrowingTextView(
                         text: $draftText,
                         isFocused: $isComposerFocused,
-                        placeholder: editingUserMessageId != nil ? "修改消息…" : "输入或说话",
+                        placeholder: editingUserMessageId != nil ? "修改消息…" : (quotedText != nil ? "围绕这段引用提问…" : "输入或说话"),
                         minHeight: 32,
                         maxHeight: 160
                     )
                 }
             }
             .padding(.horizontal, 14)
-            .padding(.top, 10)
+            .padding(.top, (quotedText != nil && !recording) ? 2 : 10)
 
             // Bottom Row: Action Toolbar
             HStack(spacing: 8) {
@@ -901,9 +1256,10 @@ struct TalkView: View {
                     .accessibilityLabel("点击说话")
 
                     Button {
-                        let text = draftText
+                        let text = composePromptWithQuote(draftText, quote: quotedText)
                         let editId = editingUserMessageId
                         draftText = ""
+                        quotedText = nil
                         editingUserMessageId = nil
                         isComposerFocused = false
                         Task {
@@ -938,11 +1294,13 @@ struct TalkView: View {
             .padding(.horizontal, 10)
             .padding(.bottom, 8)
         }
-        .background(GtalkieTheme.composerSurface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .strokeBorder(polishing ? GtalkieTheme.clay.opacity(0.65) : GtalkieTheme.inputBorder, lineWidth: polishing ? 1.0 : 0.8)
-        )
+        .gtalkieLiquidGlass(in: RoundedRectangle(cornerRadius: 26, style: .continuous), fallbackStroke: GtalkieTheme.inputBorder)
+        .overlay {
+            if polishing {
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .strokeBorder(GtalkieTheme.clay.opacity(0.65), lineWidth: 1.0)
+            }
+        }
     }
 
     // MARK: - Voice Light-Polish Confirmation Card
@@ -987,7 +1345,8 @@ struct TalkView: View {
 
                 HStack(spacing: 10) {
                     Button {
-                        let raw = draft.rawTranscript
+                        let raw = composePromptWithQuote(draft.rawTranscript, quote: quotedText)
+                        quotedText = nil
                         Task { await store.sendPrompt(raw) }
                     } label: {
                         Text("发原话")
@@ -1000,7 +1359,8 @@ struct TalkView: View {
                     }
 
                     Button {
-                        let text = editablePolishedText
+                        let text = composePromptWithQuote(editablePolishedText, quote: quotedText)
+                        quotedText = nil
                         Task { await store.sendPrompt(text) }
                     } label: {
                         Text("发送")
@@ -1027,6 +1387,26 @@ struct TalkView: View {
 
     private func toggleSet(_ set: inout Set<String>, _ id: String) {
         if set.contains(id) { set.remove(id) } else { set.insert(id) }
+    }
+
+    private func composePromptWithQuote(_ rawQuestion: String, quote: String?) -> String {
+        let q = rawQuestion.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let rawQuote = quote?.trimmingCharacters(in: .whitespacesAndNewlines), !rawQuote.isEmpty else {
+            return q
+        }
+        let body = q.isEmpty ? "请围绕这段内容进一步展开讲讲。" : q
+        return "> 「\(rawQuote)」\n\n\(body)"
+    }
+
+    private func parseQuotedUserMessage(_ content: String) -> (quote: String?, body: String) {
+        guard content.hasPrefix("> 「"),
+              let closeRange = content.range(of: "」\n\n") else {
+            return (nil, content)
+        }
+        let startIdx = content.index(content.startIndex, offsetBy: 3)
+        let quote = String(content[startIdx..<closeRange.lowerBound])
+        let body = String(content[closeRange.upperBound...])
+        return (quote, body)
     }
 
     private func dismissKeyboard() {
@@ -1112,6 +1492,7 @@ private struct ErrorDetailSheet: View {
 
 struct CompactPodcastBar: View {
     @Bindable var store: AppStore
+    var onScrubbingChanged: (Bool) -> Void = { _ in }
     @State private var isScrubbing = false
     @State private var scrubFraction: Double = 0
 
@@ -1211,6 +1592,7 @@ struct CompactPodcastBar: View {
                             if !isScrubbing {
                                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
                                 isScrubbing = true
+                                onScrubbingChanged(true)
                             }
                             scrubFraction = frac
                             store.player.previewScrub(to: totalDur * frac)
@@ -1218,10 +1600,12 @@ struct CompactPodcastBar: View {
                         .onEnded { value in
                             guard totalDur > 0 else {
                                 isScrubbing = false
+                                onScrubbingChanged(false)
                                 return
                             }
                             let frac = min(1.0, max(0.0, Double(value.location.x / width)))
                             isScrubbing = false
+                            onScrubbingChanged(false)
                             store.player.seek(to: totalDur * frac)
                         }
                 )
@@ -1232,8 +1616,7 @@ struct CompactPodcastBar: View {
         .padding(.horizontal, 14)
         .padding(.top, 9)
         .padding(.bottom, 4)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(GtalkieTheme.hairline, lineWidth: 0.6))
+        .gtalkieLiquidGlass(in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }
 

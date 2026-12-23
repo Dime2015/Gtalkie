@@ -1,6 +1,40 @@
 import SwiftUI
 import UIKit
 
+// MARK: - Unified iOS 26/27 Native Liquid Glass Surface (with iOS 18–25 Material Fallback)
+
+extension View {
+    @ViewBuilder
+    func gtalkieLiquidGlass<S: InsettableShape>(
+        in shape: S,
+        interactive: Bool = false,
+        fallbackStroke: Color = GtalkieTheme.hairline
+    ) -> some View {
+        if #available(iOS 26.0, *) {
+            self.glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
+        } else {
+            self
+                .background(.regularMaterial, in: shape)
+                .overlay(shape.strokeBorder(fallbackStroke, lineWidth: 0.6))
+        }
+    }
+}
+
+struct GtalkieGlassGroup<Content: View>: View {
+    var spacing: CGFloat = 12
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        if #available(iOS 26.0, *) {
+            GlassEffectContainer(spacing: spacing) {
+                content()
+            }
+        } else {
+            content()
+        }
+    }
+}
+
 /// Tiny, quiet three-body orbital terracotta dots (Claude-inspired micro-motion while thinking/polishing).
 /// Pauses automatically when app is inactive/backgrounded and caps at 30fps to save GPU energy on 120Hz displays.
 struct GtalkieThreeBodyDots: View {

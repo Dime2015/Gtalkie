@@ -68,10 +68,11 @@ struct SidebarDrawerView: View {
                         Image(systemName: "magnifyingglass")
                             .font(.system(size: 17, weight: .regular))
                             .foregroundStyle(GtalkieTheme.ink)
-                            .frame(width: 42, height: 42)
-                            .background(.regularMaterial, in: Circle())
-                            .overlay(Circle().strokeBorder(GtalkieTheme.sidebarBorder, lineWidth: 0.6))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Circle())
+                            .gtalkieLiquidGlass(in: Circle(), interactive: true, fallbackStroke: GtalkieTheme.sidebarBorder)
                     }
+                    .buttonStyle(.plain)
                 }
             }
             .padding(.horizontal, 20)
@@ -268,9 +269,10 @@ struct SidebarDrawerView: View {
                         .font(.system(size: 17, weight: .medium))
                         .foregroundStyle(GtalkieTheme.ink)
                         .frame(width: 46, height: 46)
-                        .background(.regularMaterial, in: Circle())
-                        .overlay(Circle().strokeBorder(GtalkieTheme.sidebarBorder, lineWidth: 0.75))
+                        .contentShape(Circle())
+                        .gtalkieLiquidGlass(in: Circle(), interactive: true, fallbackStroke: GtalkieTheme.sidebarBorder)
                 }
+                .buttonStyle(.plain)
                 .accessibilityLabel("设置")
 
                 Spacer()

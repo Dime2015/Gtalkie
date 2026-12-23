@@ -2,16 +2,19 @@ import SwiftUI
 import UIKit
 
 /// Editorial read-only TextKit paragraph view with:
-/// 1. Exact tap-any-word UTF-16 hit-testing (snaps to natural word boundary)
-/// 2. Native long-press text selection / copy preserved cleanly
+/// 1. Double-tap ANY word to jump & play (zero conflict with scrolling, scroll-braking, or single-tap)
+/// 2. Native iOS long-press text selection & edit menu with custom "引用" (Quote) action alongside Copy
 /// 3. Zero-rebuild rounded-corner warm terracotta highlight pill behind the active spoken word
 struct GtalkieSyncedParagraphView: UIViewRepresentable {
     let paragraph: MessageParagraph
     let fontStyle: ResponseFontStyle
     let activeWordRangeUTF16: Range<Int>?
     let isKeyboardOpen: Bool
+    let isScrollInteracting: Bool
     let onDismissKeyboard: () -> Void
-    let onTapWord: (Int) -> Void
+    let onDoubleTapWord: (Int) -> Void
+    let onQuoteText: (String) -> Void
+    let onSelectionActiveChanged: (Bool) -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -19,6 +22,7 @@ struct GtalkieSyncedParagraphView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> SyncedParagraphTextView {
         let tv = SyncedParagraphTextView()
+        tv.delegate = context.coordinator
         tv.isEditable = false
         tv.isSelectable = true
         tv.isScrollEnabled = false
@@ -31,12 +35,37 @@ struct GtalkieSyncedParagraphView: UIViewRepresentable {
         tv.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         tv.setContentHuggingPriority(.required, for: .vertical)
 
-        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleTap(_:)))
-        tap.cancelsTouchesInView = false
-        tap.delaysTouchesBegan = false
-        tap.delaysTouchesEnded = false
-        tap.delegate = context.coordinator
-        tv.addGestureRecognizer(tap)
+        // Double-tap any word -> exact jump & play (coexists cleanly with scroll & long-press)
+        let doubleTap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleDoubleTap(_:)))
+        doubleTap.numberOfTapsRequired = 2
+        doubleTap.cancelsTouchesInView = false
+        doubleTap.delaysTouchesBegan = false
+        doubleTap.delaysTouchesEnded = false
+        doubleTap.delegate = context.coordinator
+        tv.addGestureRecognizer(doubleTap)
+        context.coordinator.doubleTapGesture = doubleTap
+
+        // Lightweight single-tap strictly for dismissing open keyboard (never triggers playback, never wipes active selection on long-press)
+        let dismissTap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleDismissKeyboardTap(_:)))
+        dismissTap.numberOfTapsRequired = 1
+        dismissTap.cancelsTouchesInView = false
+        dismissTap.delaysTouchesBegan = false
+        dismissTap.delaysTouchesEnded = false
+        dismissTap.delegate = context.coordinator
+        dismissTap.require(toFail: doubleTap)
+        tv.addGestureRecognizer(dismissTap)
+        context.coordinator.dismissTapGesture = dismissTap
+
+        // Disable UITextView's built-in double-tap-to-select so our double-tap-to-play owns double-tap cleanly,
+        // while keeping native long-press text selection + Copy/Quote edit menu 100% intact.
+        for gr in tv.gestureRecognizers ?? [] {
+            if let tap = gr as? UITapGestureRecognizer,
+               tap !== doubleTap,
+               tap !== dismissTap,
+               tap.numberOfTapsRequired == 2 {
+                tap.isEnabled = false
+            }
+        }
 
         applyText(to: tv, coordinator: context.coordinator)
         applyHighlight(to: tv)
@@ -45,8 +74,13 @@ struct GtalkieSyncedParagraphView: UIViewRepresentable {
 
     func updateUIView(_ uiView: SyncedParagraphTextView, context: Context) {
         context.coordinator.parent = self
+        context.coordinator.bindScrollViewPanIfNeeded(for: uiView)
         applyText(to: uiView, coordinator: context.coordinator)
         applyHighlight(to: uiView)
+    }
+
+    static func dismantleUIView(_ uiView: SyncedParagraphTextView, coordinator: Coordinator) {
+        coordinator.clearSelectionIfReported()
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: SyncedParagraphTextView, context: Context) -> CGSize? {
@@ -89,38 +123,97 @@ struct GtalkieSyncedParagraphView: UIViewRepresentable {
         tv.setHighlightedRange(localRange)
     }
 
-    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate, UITextViewDelegate {
         var parent: GtalkieSyncedParagraphView
         var lastRenderedText: String = ""
         var lastFontStyle: ResponseFontStyle?
+        weak var doubleTapGesture: UITapGestureRecognizer?
+        weak var dismissTapGesture: UITapGestureRecognizer?
+        private weak var boundScrollView: UIScrollView?
+        private var lastReportedSelectionActive: Bool = false
 
         init(_ parent: GtalkieSyncedParagraphView) {
             self.parent = parent
+        }
+
+        func bindScrollViewPanIfNeeded(for tv: UIView) {
+            guard boundScrollView == nil, let sv = enclosingScrollView(of: tv) else { return }
+            boundScrollView = sv
+            doubleTapGesture?.require(toFail: sv.panGestureRecognizer)
+            dismissTapGesture?.require(toFail: sv.panGestureRecognizer)
+        }
+
+        private func enclosingScrollView(of view: UIView) -> UIScrollView? {
+            var cur = view.superview
+            while let v = cur {
+                if let sv = v as? UIScrollView {
+                    return sv
+                }
+                cur = v.superview
+            }
+            return nil
+        }
+
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            if let sv = boundScrollView ?? gestureRecognizer.view.flatMap({ enclosingScrollView(of: $0) }) {
+                // Never trigger word jump when user is scrolling or braking scroll inertia
+                if sv.isDragging || sv.isDecelerating {
+                    return false
+                }
+            }
+            if gestureRecognizer === dismissTapGesture {
+                return parent.isKeyboardOpen
+            }
+            if gestureRecognizer === doubleTapGesture {
+                if parent.isScrollInteracting { return false }
+                if let tv = gestureRecognizer.view as? UITextView, tv.selectedRange.length > 0 {
+                    return false
+                }
+                return true
+            }
+            return true
         }
 
         func gestureRecognizer(
             _ gestureRecognizer: UIGestureRecognizer,
             shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
         ) -> Bool {
-            // Allow ScrollView scrolling and native long-press text selection to coexist smoothly
-            true
+            // Never run simultaneously with scrolling pan or long-press text selection
+            if otherGestureRecognizer is UIPanGestureRecognizer {
+                return false
+            }
+            if otherGestureRecognizer is UILongPressGestureRecognizer {
+                return false
+            }
+            return false
         }
 
-        @objc func handleTap(_ recognizer: UITapGestureRecognizer) {
+        @objc func handleDismissKeyboardTap(_ recognizer: UITapGestureRecognizer) {
+            guard recognizer.state == .ended, parent.isKeyboardOpen else { return }
+            parent.onDismissKeyboard()
+        }
+
+        @objc func handleDoubleTap(_ recognizer: UITapGestureRecognizer) {
             guard recognizer.state == .ended,
                   let tv = recognizer.view as? SyncedParagraphTextView else {
                 return
             }
 
+            if let sv = boundScrollView ?? enclosingScrollView(of: tv),
+               sv.isDragging || sv.isDecelerating {
+                return
+            }
+            if parent.isScrollInteracting {
+                return
+            }
             if parent.isKeyboardOpen {
                 parent.onDismissKeyboard()
                 return
             }
 
-            // If user had an active copy selection, let tap dismiss selection instead of jumping audio
+            // Ensure double-tap never leaves accidental text selection behind
             if tv.selectedRange.length > 0 {
                 tv.selectedTextRange = nil
-                return
             }
 
             let text = parent.paragraph.text
@@ -134,7 +227,58 @@ struct GtalkieSyncedParagraphView: UIViewRepresentable {
             let snappedLocal = WordAlignmentService.snapToWordStart(localUTF16: clampedLocal, in: text)
 
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            parent.onTapWord(parent.paragraph.utf16Start + snappedLocal)
+            parent.onDoubleTapWord(parent.paragraph.utf16Start + snappedLocal)
+        }
+
+        func clearSelectionIfReported() {
+            if lastReportedSelectionActive {
+                lastReportedSelectionActive = false
+                let cb = parent.onSelectionActiveChanged
+                DispatchQueue.main.async {
+                    cb(false)
+                }
+            }
+        }
+
+        // MARK: - UITextViewDelegate (Native Copy + Custom "引用" Action in Long-Press Menu)
+
+        func textViewDidChangeSelection(_ textView: UITextView) {
+            let active = textView.selectedRange.length > 0
+            if active != lastReportedSelectionActive {
+                lastReportedSelectionActive = active
+                DispatchQueue.main.async { [weak self] in
+                    self?.parent.onSelectionActiveChanged(active)
+                }
+            }
+        }
+
+        func textView(
+            _ textView: UITextView,
+            editMenuForTextIn range: NSRange,
+            suggestedActions: [UIMenuElement]
+        ) -> UIMenu? {
+            guard range.length > 0, let full = textView.text as NSString? else {
+                return UIMenu(children: suggestedActions)
+            }
+            let safeLoc = max(0, min(full.length, range.location))
+            let safeLen = max(0, min(full.length - safeLoc, range.length))
+            let selected = full.substring(with: NSRange(location: safeLoc, length: safeLen))
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !selected.isEmpty else {
+                return UIMenu(children: suggestedActions)
+            }
+
+            let quoteAction = UIAction(
+                title: "引用",
+                image: UIImage(systemName: "quote.opening")
+            ) { [weak self, weak textView] _ in
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                textView?.selectedTextRange = nil
+                textView?.resignFirstResponder()
+                self?.parent.onQuoteText(selected)
+            }
+
+            return UIMenu(children: [quoteAction] + suggestedActions)
         }
     }
 }
@@ -142,6 +286,13 @@ struct GtalkieSyncedParagraphView: UIViewRepresentable {
 final class SyncedParagraphTextView: UITextView {
     private var highlightedNSRange: NSRange?
     private var highlightViews: [UIView] = []
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if let coord = delegate as? GtalkieSyncedParagraphView.Coordinator {
+            coord.bindScrollViewPanIfNeeded(for: self)
+        }
+    }
 
     func setHighlightedRange(_ range: NSRange?) {
         guard highlightedNSRange != range else { return }

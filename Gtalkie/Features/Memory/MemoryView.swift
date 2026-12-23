@@ -33,12 +33,13 @@ struct MemoryView: View {
                     HStack(spacing: 12) {
                         Button(action: onOpenSidebar) {
                             Image(systemName: "line.3.horizontal.decrease")
-                                .font(.system(size: 16, weight: .medium))
+                                .font(.system(size: 16.5, weight: .medium))
                                 .foregroundStyle(GtalkieTheme.ink)
-                                .frame(width: 42, height: 42)
-                                .background(.regularMaterial, in: Circle())
-                                .overlay(Circle().strokeBorder(GtalkieTheme.hairline, lineWidth: 0.6))
+                                .frame(width: 44, height: 44)
+                                .contentShape(Circle())
+                                .gtalkieLiquidGlass(in: Circle(), interactive: true)
                         }
+                        .buttonStyle(.plain)
 
                         Text("记忆与资料")
                             .font(GtalkieTheme.titleFont(size: 22, style: store.settings.fontStyle))
@@ -70,11 +71,11 @@ struct MemoryView: View {
                             }
                         } label: {
                             Image(systemName: "ellipsis")
-                                .font(.system(size: 16, weight: .medium))
+                                .font(.system(size: 16.5, weight: .medium))
                                 .foregroundStyle(GtalkieTheme.ink)
-                                .frame(width: 42, height: 42)
-                                .background(.regularMaterial, in: Circle())
-                                .overlay(Circle().strokeBorder(GtalkieTheme.hairline, lineWidth: 0.6))
+                                .frame(width: 44, height: 44)
+                                .contentShape(Circle())
+                                .gtalkieLiquidGlass(in: Circle(), interactive: true)
                         }
                     }
                     .padding(.top, 8)
