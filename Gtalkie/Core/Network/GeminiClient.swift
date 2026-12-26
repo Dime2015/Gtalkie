@@ -5,18 +5,89 @@ actor GeminiClient {
     static let shared = GeminiClient()
 
     private let baseURL = "https://generativelanguage.googleapis.com/v1beta"
-    private let session: URLSession
+    private var session: URLSession
+    private var needsFreshSession: Bool = false
+    private var lastNetworkErrorAt: Date?
     private var contextCacheMap: [String: (name: String, expiresAt: Date)] = [:]
 
     private init() {
+        self.session = Self.makeSession()
+    }
+
+    private static func makeSession() -> URLSession {
         let config = URLSessionConfiguration.default
-        config.timeoutIntervalForRequest = 300
-        config.timeoutIntervalForResource = 900
-        config.waitsForConnectivity = true
+        config.timeoutIntervalForRequest = 240
+        config.timeoutIntervalForResource = 600
+        // Never silently park requests behind Captive Portal Wi-Fi waiting indefinitely for an OS path event
+        config.waitsForConnectivity = false
         config.allowsCellularAccess = true
         config.allowsExpensiveNetworkAccess = true
         config.allowsConstrainedNetworkAccess = true
-        self.session = URLSession(configuration: config)
+        config.urlCache = nil
+        return URLSession(configuration: config)
+    }
+
+    /// Replaces the underlying URLSession to drop blackholed HTTP/2/QUIC sockets and poisoned Captive Portal DNS/TLS caches.
+    func resetConnectionPool(force: Bool = true) {
+        if !force && !needsFreshSession { return }
+        let old = session
+        session = Self.makeSession()
+        needsFreshSession = false
+        old.finishTasksAndInvalidate()
+    }
+
+    /// Called when app returns to foreground (e.g. after completing airplane Wi-Fi login in Safari) or network path recovers.
+    func resetConnectionPoolIfNeeded() {
+        let hadRecentError = lastNetworkErrorAt.map { Date().timeIntervalSince($0) < 600 } ?? false
+        if needsFreshSession || hadRecentError {
+            resetConnectionPool(force: true)
+            lastNetworkErrorAt = nil
+        }
+    }
+
+    private func activeSession() -> URLSession {
+        if needsFreshSession {
+            resetConnectionPool(force: true)
+        }
+        return session
+    }
+
+    private func recordAndNormalizeNetworkError(_ error: Error) -> Error {
+        if Self.isCaptivePortalTLSError(error) {
+            needsFreshSession = true
+            lastNetworkErrorAt = Date()
+            return GeminiError.captivePortalDetected
+        }
+        if Self.isTransientNetworkError(error) {
+            needsFreshSession = true
+            lastNetworkErrorAt = Date()
+        }
+        return error
+    }
+
+    private static func isCaptivePortalTLSError(_ error: Error) -> Bool {
+        let nsErr = error as NSError
+        guard nsErr.domain == NSURLErrorDomain else { return false }
+        let tlsCodes: Set<Int> = [
+            NSURLErrorServerCertificateUntrusted,
+            NSURLErrorServerCertificateHasBadDate,
+            NSURLErrorServerCertificateNotYetValid,
+            NSURLErrorServerCertificateHasUnknownRoot,
+            NSURLErrorSecureConnectionFailed,
+            NSURLErrorClientCertificateRejected
+        ]
+        return tlsCodes.contains(nsErr.code)
+    }
+
+    private static func isHTMLCaptiveResponse(data: Data, response: URLResponse?) -> Bool {
+        if let mime = (response as? HTTPURLResponse)?.mimeType?.lowercased(), mime.contains("html") {
+            return true
+        }
+        if let prefix = String(data: data.prefix(64), encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+           prefix.hasPrefix("<!doctype html") || prefix.hasPrefix("<html") {
+            return true
+        }
+        return false
     }
 
     private func requireKey() throws -> String {
@@ -122,8 +193,8 @@ actor GeminiClient {
         }
 
         do {
-            let req = try makeRequest(path: "/cachedContents", method: "POST", body: payload)
-            let (data, resp) = try await session.data(for: req)
+            let req = try makeRequest(path: "/cachedContents", method: "POST", body: payload, timeout: 15)
+            let (data, resp) = try await activeSession().data(for: req)
             guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
                 return nil
             }
@@ -133,6 +204,7 @@ actor GeminiClient {
                 return (name, digest)
             }
         } catch {
+            _ = recordAndNormalizeNetworkError(error)
             return nil
         }
         return nil
@@ -185,13 +257,15 @@ actor GeminiClient {
                             break
                         } catch {
                             if Task.isCancelled { throw error }
+                            let normalized = self.recordAndNormalizeNetworkError(error)
                             // Only auto-retry once if the connection dropped BEFORE visible text started streaming
                             if attempt == 0 && !emittedText && Self.isTransientNetworkError(error) {
-                                lastTransientError = error
-                                try? await Task.sleep(for: .seconds(1.5))
+                                self.resetConnectionPool(force: true)
+                                lastTransientError = normalized
+                                try? await Task.sleep(for: .seconds(1.0))
                                 continue
                             }
-                            throw error
+                            throw normalized
                         }
                     }
 
@@ -322,8 +396,15 @@ actor GeminiClient {
             }
         }
 
-        let req = try makeRequest(path: "/models/\(modelId):streamGenerateContent?alt=sse", body: payload)
-        let (bytes, resp) = try await session.bytes(for: req)
+        let req = try makeRequest(path: "/models/\(modelId):streamGenerateContent?alt=sse", body: payload, timeout: 240)
+        let (bytes, resp) = try await activeSession().bytes(for: req)
+        if let http = resp as? HTTPURLResponse,
+           let mime = http.mimeType?.lowercased(),
+           mime.contains("html") {
+            needsFreshSession = true
+            lastNetworkErrorAt = Date()
+            throw GeminiError.captivePortalDetected
+        }
 
         if let http = resp as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             var errData = Data()
@@ -736,7 +817,7 @@ actor GeminiClient {
             ]
         ]
 
-        let (data, statusCode) = try await executeRaw(path: "/models/\(modelId):generateContent", body: payloadV38)
+        let (data, statusCode) = try await executeRaw(path: "/models/\(modelId):generateContent", body: payloadV38, timeout: 40)
         let finalData: Data
         if (200..<300).contains(statusCode) {
             finalData = data
@@ -751,7 +832,7 @@ actor GeminiClient {
                     "speechConfig": speechConfig
                 ]
             ]
-            let (fbData, fbCode) = try await executeRaw(path: "/models/\(modelId):generateContent", body: fallbackPayload)
+            let (fbData, fbCode) = try await executeRaw(path: "/models/\(modelId):generateContent", body: fallbackPayload, timeout: 40)
             guard (200..<300).contains(fbCode) else {
                 throw extractAPIError(fbData, statusCode: fbCode)
             }
@@ -965,8 +1046,19 @@ actor GeminiClient {
             ],
             "outputDimensionality": 768
         ]
-        let req = try makeRequest(path: "/models/\(modelId):embedContent", body: payload)
-        let (data, resp) = try await session.data(for: req)
+        let req = try makeRequest(path: "/models/\(modelId):embedContent", body: payload, timeout: 12)
+        let data: Data
+        let resp: URLResponse
+        do {
+            (data, resp) = try await activeSession().data(for: req)
+        } catch {
+            throw recordAndNormalizeNetworkError(error)
+        }
+        if Self.isHTMLCaptiveResponse(data: data, response: resp) {
+            needsFreshSession = true
+            lastNetworkErrorAt = Date()
+            throw GeminiError.captivePortalDetected
+        }
         if let http = resp as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             throw extractAPIError(data, statusCode: http.statusCode)
         }
@@ -995,9 +1087,29 @@ actor GeminiClient {
         return (data, code)
     }
 
-    private func executeRaw(path: String, body: [String: Any]) async throws -> (Data, Int) {
-        let req = try makeRequest(path: path, body: body)
-        let (data, resp) = try await session.data(for: req)
+    private func executeRaw(path: String, body: [String: Any], timeout: TimeInterval = 60) async throws -> (Data, Int) {
+        let req = try makeRequest(path: path, body: body, timeout: timeout)
+        let data: Data
+        let resp: URLResponse
+        do {
+            (data, resp) = try await activeSession().data(for: req)
+        } catch {
+            if !Task.isCancelled && Self.isTransientNetworkError(error) {
+                resetConnectionPool(force: true)
+                do {
+                    (data, resp) = try await activeSession().data(for: req)
+                } catch {
+                    throw recordAndNormalizeNetworkError(error)
+                }
+            } else {
+                throw recordAndNormalizeNetworkError(error)
+            }
+        }
+        if Self.isHTMLCaptiveResponse(data: data, response: resp) {
+            needsFreshSession = true
+            lastNetworkErrorAt = Date()
+            throw GeminiError.captivePortalDetected
+        }
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         return (data, code)
     }

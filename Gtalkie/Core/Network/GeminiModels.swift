@@ -3,6 +3,7 @@ import Foundation
 enum GeminiError: LocalizedError {
     case missingAPIKey
     case invalidURL
+    case captivePortalDetected
     case rateLimited(retryAfterSeconds: Double?, message: String)
     case httpError(code: Int, message: String)
     case decodingError(String)
@@ -15,6 +16,8 @@ enum GeminiError: LocalizedError {
             return "尚未配置 Gemini API Key，请先到「设置」中填入。"
         case .invalidURL:
             return "无效的 API 地址。"
+        case .captivePortalDetected:
+            return "当前 Wi-Fi 可能需要网页登录认证，完成认证后重试即可。"
         case .rateLimited(let retry, let message):
             if let retry, retry > 0 {
                 return "触发接口频率限制 (HTTP 429，建议等待 \(Int(ceil(retry))) 秒)：\n\(message)"

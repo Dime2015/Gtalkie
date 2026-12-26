@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import Observation
 import SwiftUI
 
@@ -97,6 +98,8 @@ final class AppStore {
     private var activeVoicePolishTask: Task<Void, Never>?
     private var idleReflectionTask: Task<Void, Never>?
     private var historyCompressionTask: Task<Void, Never>?
+    private var pathMonitor: NWPathMonitor?
+    private var lastNetworkPathSignature: String = ""
 
     private let verbatimRecentMessageCount = 4
 
@@ -110,6 +113,7 @@ final class AppStore {
         hasOpenRouterAPIKey = KeychainStore.hasOpenRouterAPIKey()
         settings = await SQLiteDB.shared.loadSettings()
         player.setPlaybackRate(settings.playbackRate)
+        startForegroundNetworkMonitor()
 
         // Wire live audio duration & lock-screen speed callbacks back into AppStore
         player.onDurationUpdated = { [weak self] messageId, duration in
@@ -994,12 +998,42 @@ final class AppStore {
         }
     }
 
-    // MARK: - Scene Lifecycle Energy Hygiene
+    // MARK: - Scene Lifecycle Energy Hygiene & Captive-Portal Network Recovery
+
+    private func startForegroundNetworkMonitor() {
+        guard pathMonitor == nil else { return }
+        let monitor = NWPathMonitor()
+        let queue = DispatchQueue(label: "com.gtalkie.network.monitor", qos: .utility)
+        monitor.pathUpdateHandler = { [weak self] path in
+            let ifaceNames = path.availableInterfaces.map(\.name).sorted().joined(separator: ",")
+            let sig = "\(path.status)_\(ifaceNames)_\(path.isConstrained)_\(path.isExpensive)"
+            let satisfied = (path.status == .satisfied)
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                let prev = self.lastNetworkPathSignature
+                self.lastNetworkPathSignature = sig
+                if !prev.isEmpty && prev != sig && satisfied {
+                    // Network interface or reachability recovered (e.g. airplane Wi-Fi / subway exit):
+                    // drop any stale HTTP/2/QUIC sockets and poisoned DNS caches immediately.
+                    await GeminiClient.shared.resetConnectionPool(force: true)
+                    await OpenRouterClient.shared.resetConnectionPool(force: true)
+                }
+            }
+        }
+        monitor.start(queue: queue)
+        pathMonitor = monitor
+    }
+
+    private func stopForegroundNetworkMonitor() {
+        pathMonitor?.cancel()
+        pathMonitor = nil
+    }
 
     func handleScenePhaseChange(_ phase: ScenePhase) {
         switch phase {
         case .background:
-            // Never keep mic/speech recognition or idle reflection timer alive in background
+            // Never keep mic/speech recognition, network monitor, or idle timers alive in background
+            stopForegroundNetworkMonitor()
             if recorder.isRecording {
                 cancelTapToSpeak()
             }
@@ -1009,6 +1043,11 @@ final class AppStore {
             historyCompressionTask = nil
             player.handleAppDidEnterBackground()
         case .active:
+            startForegroundNetworkMonitor()
+            Task {
+                await GeminiClient.shared.resetConnectionPoolIfNeeded()
+                await OpenRouterClient.shared.resetConnectionPoolIfNeeded()
+            }
             player.handleAppWillEnterForeground()
         case .inactive:
             break
